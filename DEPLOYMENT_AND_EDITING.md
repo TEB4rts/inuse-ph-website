@@ -9,11 +9,12 @@
 ## Page map
 
 - `index.html` — learning-first home, embedded Lesson 1 video, and learning links.
-- `learn.html` — Tool School tracks and VA niche finder.
-- `guides.html` — free cheat sheet, quizzes, checklists, calculator, short guides, and glossary.
+- `learn.html` — Tool School tracks, local progress tracker, current-week challenge, and VA niche finder.
+- `guides.html` — free cheat sheet, quizzes, checklists, calculator, short guides, flashcards, and searchable/filterable glossary.
 - `shop.html` — current offer list and FAQs.
 - `about.html` — brand story and contact links.
 - `assets/site.css`, `assets/site.js`, `assets/offers.js` — shared design, browser interactions, and offer data.
+- `sitemap.xml`, `robots.txt` — public page discovery and crawler rules. Canonical and social-preview metadata is included in each published page head.
 - The promo video, poster, logo, and mascot media are public assets on the GitHub release [`site-video-v1`](https://github.com/TEB4rts/inuse-ph-website/releases/tag/site-video-v1).
 
 ## Add an offer in one line
@@ -36,4 +37,4 @@ Serve the root directory locally (for example `python -m http.server 8000`) and 
 
 ## Important boundaries
 
-This static site does not process orders or payments, store newsletter signups, or send files automatically. The welcome-code CTA opens an email draft asking whether a 10% first-bundle code is currently available; code availability and terms are unverified, and the user must review and send the request. Quiz demand is self-reported, not live market research. Additional Drive-folder sharing is manual when available. No work or income is promised.
+This static site does not process orders or payments, store newsletter signups, or send files automatically. It uses meta-delivered CSP and referrer policies; GitHub Pages cannot set custom HTTP response headers from this repository, so server-only headers (including HSTS, `X-Content-Type-Options`, and `frame-ancestors`) are not configured here. The welcome-code CTA opens an email draft asking whether a 10% first-bundle code is currently available; code availability and terms are unverified, and the user must review and send the request. Quiz demand is self-reported, not live market research. Additional Drive-folder sharing is manual when available. No work or income is promised.
