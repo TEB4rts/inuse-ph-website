@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://teb4rts.github.io/inuse-ph-website/sitemap.xml
