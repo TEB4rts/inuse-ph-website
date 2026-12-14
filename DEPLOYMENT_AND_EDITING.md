@@ -1,29 +1,39 @@
-# inUse PH homepage — deployment and offer-editing notes
+# inUse PH — deployment and editing notes
 
-## Site URL
+## Live site and source
 
-https://teb4rts.github.io/inuse-ph-website/
+- Site: https://teb4rts.github.io/inuse-ph-website/
+- Repository: https://github.com/TEB4rts/inuse-ph-website
+- GitHub Pages publishes the `main` branch from the repository root. This is a static site; no build tool or paid hosting is required.
 
-Source repository: https://github.com/TEB4rts/inuse-ph-website (public). The static page is `index.html` at the repository root. No build step or paid hosting is needed. GitHub Pages serves the `main` branch from `/` and deploys commits automatically.
+## Page map
 
-## Change offers in one line
+- `index.html` — learning-first home, embedded Lesson 1 video, and learning links.
+- `learn.html` — Tool School tracks and VA niche finder.
+- `guides.html` — free cheat sheet, quizzes, checklists, calculator, short guides, and glossary.
+- `shop.html` — current offer list and FAQs.
+- `about.html` — brand story and contact links.
+- `assets/site.css`, `assets/site.js`, `assets/offers.js` — shared design, browser interactions, and offer data.
+- The promo video, poster, logo, and mascot media are public assets on the GitHub release [`site-video-v1`](https://github.com/TEB4rts/inuse-ph-website/releases/tag/site-video-v1).
 
-1. Open `index.html` in the repository and search for `OFFERS DATA — EDIT HERE`.
-2. In the `const OFFERS=[ ... ];` array, add one object on a new line. Give it a new unique `id`. Example:
+## Add an offer in one line
+
+1. Open `assets/offers.js` and find `OFFERS DATA — EDIT HERE`.
+2. Add one object on a new line inside `window.OFFERS`. Example:
 
    ```js
-   {id:7,n:'New offer name',p:149,k:'vault',d:'Short accurate description.',kind:'raket',url:'https://raketph.com/inuse'},
+   {id:'new-item',name:'Verified offer name',price:149,art:'vault',description:'Short accurate description.',kind:'raket',url:'https://raketph.com/inuse'},
    ```
 
-3. If adding at the end, put a comma after the existing last offer, then add the new line before the closing `];`. Keep the JavaScript punctuation intact.
-4. Set `p` to a PHP number (for example `149`), or `null` if the price varies. Use `kind:'raket'` for paid offers and set `url` to the exact live product listing when available. Use the existing URL only as a placeholder. Use `kind:'free'` for a free resource. `d` should describe only what is actually included. `license` is optional; include it when a specific use license applies.
-5. `k` chooses an existing card-art style: `claude`, `vault`, `reels`, `launch`, `designs`, or `free`. Reuse the closest style for a new offer.
-6. Save/commit the change to `main`. GitHub Pages will redeploy automatically; then open the URL above to confirm the card and link.
+3. Give the offer a unique `id`. Supported `art` keys are `claude`, `vault`, `reels`, `launch`, `designs`, and `freebies`. Use `price:null` for a price that varies; use `kind:'free'` for a free resource and point it to an existing page section.
+4. Keep the last item’s comma punctuation valid. Confirm the product title, price, contents, license, and delivery before publishing. Paid links still point to the Raket.PH placeholder until exact listing URLs are verified.
 
-Please do not add customer quotes, delivery promises, resell rights, or payment claims unless they have been confirmed. Current paid-card links all use the requested Raket.PH placeholder `https://raketph.com/inuse`; replace each `url` with its verified listing URL when available. Prices and bundle contents are the owner-provided details and should be checked against the actual listings before promoting.
+The product card art is generated as embedded SVG by the shared script, so it does not depend on external image hosts.
 
-## Publishing setup
+## Test and publish
 
-The repository is already configured to publish from `main` at the repository root. For future reference in GitHub, open **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then select **main** and **/(root)**. Commits to `main` publish automatically. Keep `index.html` in the root; this site needs no compilation.
+Serve the root directory locally (for example `python -m http.server 8000`) and check all five pages. Confirm the video can load metadata and play, the CSV/checklist downloads work, the quiz returns a result, and the layout has no horizontal overflow at mobile widths. Commit to `main`; GitHub Pages redeploys from the root. Wait for the Pages build to report `built`, then verify the public URL.
 
-The site is static: it does not process orders or store newsletter signups. Paid buttons link to Raket.PH; the newsletter button opens an email draft asking for the 10% welcome code. Tool School requests use the Facebook Page CTA. The Google Drive freebies folder itself was not verified because Drive was not connected in the available account session.
+## Important boundaries
+
+This static site does not process orders or payments, store newsletter signups, or send files automatically. The welcome-code CTA opens an email draft asking whether a 10% first-bundle code is currently available; code availability and terms are unverified, and the user must review and send the request. Quiz demand is self-reported, not live market research. Additional Drive-folder sharing is manual when available. No work or income is promised.
