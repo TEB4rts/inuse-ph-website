@@ -12,7 +12,7 @@ A lightweight, static multi-page learning site for inUse PH. Pages are built for
 - `shop.html` — the six current offers, PHP prices, and self-contained SVG product art.
 - `about.html` — inUse intro and verified email/Facebook contact links.
 
-Shared styling and browser behavior live in `assets/site.css` and `assets/site.js`. The promo is hosted at `assets/inuse-tool-school-promo.mp4`; its poster is `assets/lesson1-poster.jpg`.
+Shared styling and browser behavior live in `assets/site.css`, `assets/site.js`, and `assets/offers.js`. The promo video, poster, logo, and mascot media are hosted as public assets in the repository release [`site-video-v1`](https://github.com/TEB4rts/inuse-ph-website/releases/tag/site-video-v1).
 
 ## Editing offers
 
