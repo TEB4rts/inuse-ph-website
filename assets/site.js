@@ -3,7 +3,8 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const mail = 'inuse.ph@gmail.com';
-  const fb = 'https://facebook.com/104923862279027';
+
+  $$('[data-year]').forEach(element => { element.textContent = String(new Date().getFullYear()); });
 
   const menu = $('.menu-toggle');
   const nav = $('#primary-nav');
@@ -26,8 +27,13 @@
   const progress = $('#lesson-progress');
   const progressCount = $('#progress-count');
   if (progressItems.length) {
+    const validLessonIds = new Set(progressItems.map(button => button.dataset.lessonComplete).filter(id => typeof id === 'string' && id));
     let completed = new Set();
-    try { completed = new Set(JSON.parse(localStorage.getItem('inuse-lessons-v1') || '[]')); } catch (_) { completed = new Set(); }
+    try {
+      const saved = JSON.parse(localStorage.getItem('inuse-lessons-v1') || '[]');
+      if (Array.isArray(saved)) completed = new Set(saved.filter(id => typeof id === 'string' && validLessonIds.has(id)));
+    } catch (_) { completed = new Set(); }
+    if (progress) progress.max = progressItems.length;
     const paintProgress = () => {
       for (const button of progressItems) {
         const done = completed.has(button.dataset.lessonComplete);
@@ -40,11 +46,114 @@
     };
     progressItems.forEach(button => button.addEventListener('click', () => {
       const id = button.dataset.lessonComplete;
+      if (!validLessonIds.has(id)) return;
       completed.has(id) ? completed.delete(id) : completed.add(id);
-      try { localStorage.setItem('inuse-lessons-v1', JSON.stringify([...completed])); } catch (_) { /* progress stays available for this page view */ }
+      try { localStorage.setItem('inuse-lessons-v1', JSON.stringify([...completed])); } catch (_) { /* progress remains visible for this page view */ }
       paintProgress();
     }));
     paintProgress();
+  }
+
+  const challengeButton = $('#challenge-complete');
+  if (challengeButton) {
+    const challengeLabel = $('#challenge-week');
+    const challengeStatus = $('#challenge-status');
+    const today = new Date();
+    const isoDate = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+    const day = isoDate.getUTCDay() || 7;
+    isoDate.setUTCDate(isoDate.getUTCDate() + 4 - day);
+    const weekYear = isoDate.getUTCFullYear();
+    const yearStart = new Date(Date.UTC(weekYear, 0, 1));
+    const weekNumber = Math.ceil((((isoDate - yearStart) / 86400000) + 1) / 7);
+    const weekKey = `${weekYear}-W${String(weekNumber).padStart(2, '0')}`;
+    const storageKey = `inuse-weekly-challenge-v1:${weekKey}`;
+    if (challengeLabel) challengeLabel.textContent = `Week ${weekNumber} · ${weekYear}`;
+    let storageAvailable = true;
+    const paintChallenge = done => {
+      challengeButton.setAttribute('aria-pressed', String(done));
+      challengeButton.textContent = done ? 'Completed this week ✓' : 'Mark this week complete';
+      if (challengeStatus) challengeStatus.textContent = storageAvailable
+        ? (done ? `Challenge marked complete for ${weekKey}. Saved only in this browser.` : `Not marked complete for ${weekKey}. Saved only in this browser.`)
+        : 'This browser blocks local storage; completion is visible for this visit only.';
+    };
+    let challengeDone = false;
+    try { challengeDone = localStorage.getItem(storageKey) === 'done'; } catch (_) { storageAvailable = false; }
+    paintChallenge(challengeDone);
+    challengeButton.addEventListener('click', () => {
+      challengeDone = !challengeDone;
+      try {
+        if (challengeDone) localStorage.setItem(storageKey, 'done');
+        else localStorage.removeItem(storageKey);
+      } catch (_) { storageAvailable = false; }
+      paintChallenge(challengeDone);
+    });
+  }
+
+  const glossarySearch = $('#glossary-search');
+  const glossaryCategory = $('#glossary-category');
+  const glossaryList = $('#glossary-list');
+  if (glossarySearch && glossaryCategory && glossaryList) {
+    const glossaryItems = $$('.glossary-item', glossaryList);
+    const glossaryCount = $('#glossary-count');
+    const glossaryEmpty = $('#glossary-empty');
+    const filterGlossary = () => {
+      const query = glossarySearch.value.trim().toLocaleLowerCase();
+      const category = glossaryCategory.value;
+      let visible = 0;
+      for (const item of glossaryItems) {
+        const text = item.textContent.toLocaleLowerCase();
+        const matches = (!query || text.includes(query)) && (category === 'all' || item.dataset.category === category);
+        item.hidden = !matches;
+        if (matches) visible += 1;
+      }
+      if (glossaryCount) glossaryCount.textContent = `Showing ${visible} of ${glossaryItems.length} terms`;
+      if (glossaryEmpty) glossaryEmpty.hidden = visible !== 0;
+    };
+    glossarySearch.addEventListener('input', filterGlossary);
+    glossaryCategory.addEventListener('change', filterGlossary);
+    filterGlossary();
+  }
+
+  const flashcardQuestion = $('#flashcard-question');
+  const flashcardAnswer = $('#flashcard-answer');
+  const flashcardReveal = $('#flashcard-reveal');
+  const flashcardNext = $('#flashcard-next');
+  if (flashcardQuestion && flashcardAnswer && flashcardReveal && flashcardNext) {
+    const cards = [
+      { question: 'What does a cell reference like A1 point to?', answer: 'A specific cell: column A and row 1. Check references when copying formulas.' },
+      { question: 'What does =SUM(B2:B10) do?', answer: 'It adds the numeric values in the B2 through B10 range.' },
+      { question: 'What is a relative reference?', answer: 'A reference like A1 that can shift when you copy a formula to another row or column.' },
+      { question: 'What does a CSV file usually contain?', answer: 'Plain-text rows and columns. It does not preserve spreadsheet formatting, so review dates and special characters after opening.' },
+      { question: 'What should a useful AI prompt include?', answer: 'Give the context, task, audience, and desired format. Ask the tool to clarify missing details.' },
+      { question: 'What is an AI hallucination?', answer: 'A plausible-sounding answer that is wrong or not supported. Verify facts before using AI output.' },
+      { question: 'What does “scope” mean in a project?', answer: 'The agreed work and boundaries: what is included, what is excluded, and any revision limits.' },
+      { question: 'Why protect client information when using AI tools?', answer: 'Private data can be exposed or handled outside the intended workflow. Follow client permission and tool policies.' }
+    ];
+    const counter = $('#flashcard-counter');
+    const status = $('#flashcard-status');
+    let currentCard = 0;
+    const showCard = () => {
+      const card = cards[currentCard];
+      flashcardQuestion.textContent = card.question;
+      flashcardAnswer.textContent = card.answer;
+      flashcardAnswer.hidden = true;
+      flashcardReveal.setAttribute('aria-expanded', 'false');
+      flashcardReveal.textContent = 'Show answer';
+      if (counter) counter.textContent = `Card ${currentCard + 1} of ${cards.length}`;
+      if (status) status.textContent = 'Think of an answer, then tap “Show answer.”';
+    };
+    flashcardReveal.addEventListener('click', () => {
+      const reveal = flashcardAnswer.hidden;
+      flashcardAnswer.hidden = !reveal;
+      flashcardReveal.setAttribute('aria-expanded', String(reveal));
+      flashcardReveal.textContent = reveal ? 'Hide answer' : 'Show answer';
+      if (status) status.textContent = reveal ? 'Answer shown. Review it, then move to the next card when ready.' : 'Answer hidden. Try to recall it before revealing again.';
+    });
+    flashcardNext.addEventListener('click', () => {
+      currentCard = (currentCard + 1) % cards.length;
+      showCard();
+    });
+    showCard();
   }
 
   const downloads = {
@@ -156,6 +265,7 @@
       if ([cost,price,qty].some(n => !Number.isFinite(n) || n < 0)) { result.textContent = 'Maglagay ng zero o positive numbers para makapag-compute.'; return; }
       const revenue = price * qty;
       const gross = (price - cost) * qty;
+      if (![revenue, gross].every(Number.isFinite)) { result.textContent = 'Use smaller numbers para makapag-compute nang tama.'; return; }
       result.textContent = `Tantyang benta: ${format.format(revenue)} · Tantyang gross profit: ${format.format(gross)}`;
     };
     inputs.forEach(input => input.addEventListener('input', compute));
@@ -183,25 +293,69 @@
       freebies: '<rect x="22" y="41" width="316" height="124" rx="11" fill="#FFFFFF" stroke="#1C1C1C" stroke-width="4"/><path d="M22 75h316" stroke="#5CBF4D" stroke-width="12"/><path d="M91 77v86M174 77v86M258 77v86" stroke="#1C1C1C" stroke-width="3"/><path d="M39 97h35M39 119h40M110 100h51M191 101h52M274 100h42" stroke="#FDDC64" stroke-width="12" stroke-linecap="round"/>'
     };
     const artNames = { claude:'Prompt lesson', vault:'Prompt cards', reels:'Reels guide', launch:'Launch planner', designs:'Design bundle', freebies:'Practice sheet' };
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    offerGrid.innerHTML = window.OFFERS.map(item => {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" role="img" aria-label="${esc(artNames[item.art] || 'inUse digital resource')}"><rect width="360" height="200" rx="18" fill="#FFF4BE"/>${art[item.art] || art.freebies}<circle cx="324" cy="35" r="10" fill="#5CBF4D"/><path d="M318 35l5 5 9-11" fill="none" stroke="#1C1C1C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      const image = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-      const price = item.kind === 'free' ? 'Free' : (item.price === null ? 'Price varies by bundle' : `₱${Number(item.price).toLocaleString('en-PH')}`);
+    const safeImage = item => {
+      const key = Object.prototype.hasOwnProperty.call(art, item.art) ? item.art : 'freebies';
+      const name = artNames[key];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200"><rect width="360" height="200" rx="18" fill="#FFF4BE"/>${art[key]}<circle cx="324" cy="35" r="10" fill="#5CBF4D"/><path d="M318 35l5 5 9-11" fill="none" stroke="#1C1C1C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      return { src: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, alt: name };
+    };
+    const safeLink = item => {
+      if (item.kind === 'free') return 'learn.html#practice-files';
+      try {
+        const url = new URL(String(item.url || ''), window.location.href);
+        if (url.protocol === 'https:' && url.hostname === 'raketph.com' && url.pathname === '/inuse' && !url.username && !url.password) return url.href;
+      } catch (_) { /* use the known storefront placeholder */ }
+      return 'https://raketph.com/inuse';
+    };
+    const make = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+    const cards = window.OFFERS.map(item => {
       const isFree = item.kind === 'free';
-      const link = isFree ? 'learn.html#practice-files' : item.url;
-      const button = isFree ? 'Open free practice' : 'Buy on Raket.PH*';
-      const licence = item.license ? `<p class="offer-license">${esc(item.license)}</p>` : '';
-      return `<article class="offer-card card" id="offer-${esc(item.id)}"><img class="offer-art" src="${image}" alt="${esc(artNames[item.art] || 'inUse digital resource')}"><span class="offer-kind">${isFree ? 'FREE TOOL SCHOOL' : 'DIGITAL PRODUCT · PHP'}</span><h3>${esc(item.name)}</h3><div class="offer-price">${price}</div><p>${esc(item.description)}</p>${licence}<a class="btn ${isFree ? 'btn-outline' : 'btn-yellow'}" href="${esc(link)}" ${isFree ? '' : 'target="_blank" rel="noopener"'}>${button}</a></article>`;
-    }).join('');
+      const card = make('article', 'offer-card card');
+      if (typeof item.id === 'string' && /^[a-z0-9-]+$/.test(item.id)) card.id = `offer-${item.id}`;
+      const imageData = safeImage(item);
+      const image = make('img', 'offer-art');
+      image.src = imageData.src;
+      image.alt = imageData.alt;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      const kind = make('span', 'offer-kind', isFree ? 'FREE TOOL SCHOOL' : 'DIGITAL PRODUCT · PHP');
+      const title = make('h3', '', String(item.name ?? 'inUse learning resource'));
+      const amount = item.price === null ? 'Price varies by bundle'
+        : (Number.isFinite(Number(item.price)) && Number(item.price) >= 0 ? `₱${Number(item.price).toLocaleString('en-PH')}` : 'Price not listed');
+      const price = make('div', 'offer-price', isFree ? 'Free' : amount);
+      const description = make('p', '', String(item.description ?? 'Check the final listing for details and terms.'));
+      const link = make('a', `btn ${isFree ? 'btn-outline' : 'btn-yellow'}`, isFree ? 'Open free practice' : 'Buy on Raket.PH*');
+      link.href = safeLink(item);
+      if (!isFree) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      card.append(image, kind, title, price, description);
+      if (typeof item.license === 'string' && item.license.trim()) card.append(make('p', 'offer-license', item.license));
+      card.append(link);
+      return card;
+    });
+    offerGrid.replaceChildren(...cards);
   }
 
   $$('[data-newsletter]').forEach(form => form.addEventListener('submit', event => {
     event.preventDefault();
-    const email = new FormData(form).get('email')?.toString().trim() || '';
+    const input = form.elements.namedItem('email');
     const note = $('[data-newsletter-note]', form);
-    if (!/^\S+@\S+\.\S+$/.test(email)) { note.textContent = 'Check your email address, then try again.'; return; }
-    note.textContent = 'Email draft ready. Review and send it to ask whether the code is currently available; nothing is saved on this site.';
+    if (!(input instanceof HTMLInputElement)) return;
+    input.value = input.value.trim();
+    const email = input.value;
+    if (email.length > 254 || /[\r\n]/.test(email) || !input.checkValidity()) {
+      input.reportValidity();
+      if (note) note.textContent = 'Check the email address, then try again. This site does not save it.';
+      return;
+    }
+    if (note) note.textContent = 'Email draft ready. Review and send it to ask whether the code is currently available; nothing is saved on this site.';
     const subject = 'Question: current 10% welcome code + optional Tool School updates';
     const body = `Hi inUse,\n\nCould you let me know whether a 10% first-bundle code is currently available and share its terms? I would also like optional Tool School updates sent to ${email}.\n\nI understand this is a manual email request, not an automatic signup.`;
     window.location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
